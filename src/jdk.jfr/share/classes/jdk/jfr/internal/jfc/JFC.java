@@ -30,6 +30,8 @@ import java.io.IOException;
 import java.io.InputStream;
 import java.io.Reader;
 import java.io.StringReader;
+import java.net.URI;
+import java.net.URL;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.AccessDeniedException;
 import java.nio.file.Files;
@@ -41,6 +43,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 
+import jdk.internal.misc.JavaHome;
 import jdk.jfr.Configuration;
 import jdk.jfr.internal.jfc.model.JFCModelException;
 import jdk.jfr.internal.LogLevel;
@@ -60,15 +63,28 @@ public final class JFC {
 
     public static List<Path> getPredefined() {
         List<Path> list = new ArrayList<>();
-        try (var ds = Files.newDirectoryStream(JFC_DIRECTORY)) {
-            for (Path path : ds) {
-                String text = path.toString();
-                if (text.endsWith(".jfc") && !Files.isDirectory(path)) {
-                    list.add(path);
+        if (JavaHome.isHermetic()) {
+            String[] knownJFCs = {"default.jfc", "profile.jfc"};
+            for (String jfc : knownJFCs) {
+                URL jfcURL = JFC.class.getResource(jfc);
+                if (jfcURL == null) {
+                    Logger.log(LogTag.JFR, LogLevel.WARN,
+                               "Could not find " + jfc);
+                } else {
+                    list.add(Paths.get(URI.create(jfcURL.toString())));
                 }
             }
-        } catch (IOException ioe) {
-            Logger.log(LogTag.JFR, LogLevel.WARN, "Could not access .jfc-files in " + JFC_DIRECTORY + ", " + ioe.getMessage());
+        } else {
+            try (var ds = Files.newDirectoryStream(JFC_DIRECTORY)) {
+                for (Path path : ds) {
+                    String text = path.toString();
+                    if (text.endsWith(".jfc") && !Files.isDirectory(path)) {
+                        list.add(path);
+                    }
+                }
+            } catch (IOException ioe) {
+                Logger.log(LogTag.JFR, LogLevel.WARN, "Could not access .jfc-files in " + JFC_DIRECTORY + ", " + ioe.getMessage());
+            }
         }
         return list;
     }
