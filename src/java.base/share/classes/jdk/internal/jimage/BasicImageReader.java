@@ -183,7 +183,7 @@ public class BasicImageReader implements AutoCloseable {
     }
 
     public static boolean hasNativeMap(Path imagePath) {
-        if (USE_JVM_MAP && BasicImageReader.class.getClassLoader() == null) {
+        if (USE_JVM_MAP && MAP_ALL && BasicImageReader.class.getClassLoader() == null) {
             return (NativeImageBuffer.getNativeMap(imagePath.toString()) != null);
         }
         return false;

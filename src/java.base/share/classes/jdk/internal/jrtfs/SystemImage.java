@@ -143,23 +143,25 @@ public abstract class SystemImage implements AutoCloseable {
            moduleImageFile = hermeticModuleImageFile;
            // Exploded modules is not supported in hermetic Java mode.
            explodedModulesDir = null;
+           modulesImageExists = true;
         } else {
             FileSystem fs = FileSystems.getDefault();
             moduleImageFile = fs.getPath(RUNTIME_HOME, "lib", "modules");
             explodedModulesDir = fs.getPath(RUNTIME_HOME, "modules");
-        }
 
-        modulesImageExists = AccessController.doPrivileged(
-            new PrivilegedAction<Boolean>() {
-                @Override
-                public Boolean run() {
-                    return Files.isRegularFile(moduleImageFile);
-                }
-            });
+            modulesImageExists = AccessController.doPrivileged(
+                new PrivilegedAction<Boolean>() {
+                    @Override
+                    public Boolean run() {
+                        return Files.isRegularFile(moduleImageFile);
+                    }
+                });
+        }
     }
 
     /**
      * Returns the appropriate JDK home located relative to jrt-fs.jar.
+     * Must only be called when SystemImage CodeSource is not null.
      */
     private static String findJrtFsRelativeHome() {
         URL url = systemImageCodeSource.getLocation();
